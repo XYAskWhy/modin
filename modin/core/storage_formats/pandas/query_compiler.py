@@ -4804,14 +4804,21 @@ class PandasQueryCompiler(BaseQueryCompiler):
 
     # END Cat operations
 
-    def compare(self, other, **kwargs):
+    def compare(self, other, *, is_series=False, **kwargs):
+        def compare_frames(left, right):
+            if is_series:
+                left = left.squeeze(axis=1)
+                right = right.squeeze(axis=1)
+            result = left.compare(right, **kwargs)
+            if isinstance(result, pandas.Series):
+                if result.name is None:
+                    result.name = MODIN_UNNAMED_SERIES_LABEL
+                return result.to_frame()
+            return result
+
         return self.__constructor__(
             self._modin_frame.broadcast_apply_full_axis(
-                0,
-                lambda left, right: pandas.DataFrame.compare(
-                    left, other=right, **kwargs
-                ),
-                other._modin_frame,
+                0, compare_frames, other._modin_frame
             )
         )
 

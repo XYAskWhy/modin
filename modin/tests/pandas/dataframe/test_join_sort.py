@@ -1014,6 +1014,38 @@ def test_compare(align_axis, keep_shape, keep_equal):
     assert to_pandas(modin_result).equals(pandas_result)
 
 
+@pytest.mark.parametrize("align_axis", ["columns", "index"])
+@pytest.mark.parametrize("right_values", [[1, 2], [1, 3]])
+def test_compare_different_series_names(align_axis, right_values):
+    left = pandas.Series([1, 2], name="a")
+    right = pandas.Series(right_values, name="b")
+    kwargs = {"align_axis": align_axis, "result_names": ("old", "new")}
+    expected = left.compare(right, **kwargs)
+    actual = to_pandas(pd.Series(left).compare(pd.Series(right), **kwargs))
+    if align_axis == "columns":
+        pandas.testing.assert_frame_equal(actual, expected)
+    else:
+        pandas.testing.assert_series_equal(actual, expected)
+
+
+@pytest.mark.parametrize("mismatch", ["index", "columns", "series"])
+def test_compare_rejects_mismatched_labels_before_dispatch(mismatch, monkeypatch):
+    if mismatch == "series":
+        left, right = pd.Series([1]), pd.Series([1], index=[1])
+        kind = "Series"
+    else:
+        left = pd.DataFrame([[1]])
+        right = pd.DataFrame([[1]], **{mismatch: [1]})
+        kind = "DataFrame"
+
+    def unexpected_dispatch(*args, **kwargs):
+        pytest.fail("compare must validate labels before dispatch")
+
+    monkeypatch.setattr(type(left._query_compiler), "compare", unexpected_dispatch)
+    with pytest.raises(ValueError, match=f"identically-labeled .*{kind} objects"):
+        left.compare(right)
+
+
 @pytest.mark.parametrize(
     "params",
     [

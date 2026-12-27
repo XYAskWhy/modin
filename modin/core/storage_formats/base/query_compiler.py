@@ -7454,19 +7454,22 @@ class BaseQueryCompiler(
     prod_min_count = prod
 
     @doc_utils.add_refer_to("DataFrame.compare")
-    def compare(self, other, align_axis, keep_shape, keep_equal, result_names):
+    def compare(
+        self, other, align_axis, keep_shape, keep_equal, result_names, is_series=False
+    ):
         """
         Compare data of two QueryCompilers and highlight the difference.
 
         Parameters
         ----------
         other : BaseQueryCompiler
-            Query compiler to compare with. Have to be the same shape and the same
-            labeling as `self`.
+            Query compiler with the same index and, for DataFrames, the same columns.
         align_axis : {0, 1}
         keep_shape : bool
         keep_equal : bool
         result_names : tuple
+        is_series : bool, default: False
+            Compare the two single columns as Series, ignoring their names.
 
         Returns
         -------
@@ -7474,9 +7477,12 @@ class BaseQueryCompiler(
             New QueryCompiler containing the differences between `self` and passed
             query compiler.
         """
-        return DataFrameDefault.register(pandas.DataFrame.compare)(
+        method = pandas.Series.compare if is_series else pandas.DataFrame.compare
+        return BinaryDefault.register(method)(
             self,
             other=other,
+            squeeze_self=is_series,
+            squeeze_other=is_series,
             align_axis=align_axis,
             keep_shape=keep_shape,
             keep_equal=keep_equal,

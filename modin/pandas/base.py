@@ -338,7 +338,6 @@ class BasePandasDataset(QueryCompilerCaster, ClassLogger):
         other,
         axis,
         dtype_check=False,
-        compare_index=False,
     ):
         """
         Help to check validity of other in inter-df operations.
@@ -353,8 +352,6 @@ class BasePandasDataset(QueryCompilerCaster, ClassLogger):
             validation is done along `columns` of `other` frame.
         dtype_check : bool, default: False
             Validates that both frames have compatible dtypes.
-        compare_index : bool, default: False
-            Compare Index if True.
 
         Returns
         -------
@@ -405,9 +402,6 @@ class BasePandasDataset(QueryCompilerCaster, ClassLogger):
             ]
         else:
             other_dtypes = [x if pandas.isna(x) else type(x) for x in other]
-        if compare_index:
-            if not self.index.equals(other.index):
-                raise TypeError("Cannot perform operation with non-equal index")
         # Do dtype checking.
         if dtype_check:
             self_dtypes = self._get_dtypes()

@@ -720,10 +720,14 @@ class DataFrame(BasePandasDataset):
         """
         if not isinstance(other, DataFrame):
             raise TypeError(f"Cannot compare DataFrame to {type(other)}")
-        other = self._validate_other(other, 0, compare_index=True)
+        if not self.index.equals(other.index) or not self.columns.equals(other.columns):
+            raise ValueError(
+                "Can only compare identically-labeled (both index and columns) "
+                "DataFrame objects"
+            )
         return self.__constructor__(
             query_compiler=self._query_compiler.compare(
-                other,
+                other._query_compiler,
                 align_axis=align_axis,
                 keep_shape=keep_shape,
                 keep_equal=keep_equal,

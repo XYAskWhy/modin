@@ -905,20 +905,21 @@ class Series(BasePandasDataset):
         """
         if not isinstance(other, Series):
             raise TypeError(f"Cannot compare Series to {type(other)}")
-        result = self.to_frame().compare(
-            other.to_frame(),
+        if not self.index.equals(other.index):
+            raise ValueError("Can only compare identically-labeled Series objects")
+        result = self._query_compiler.compare(
+            other._query_compiler,
             align_axis=align_axis,
             keep_shape=keep_shape,
             keep_equal=keep_equal,
             result_names=result_names,
+            is_series=True,
         )
-        if align_axis == "columns" or align_axis == 1:
-            # Pandas.DataFrame.Compare returns a dataframe with a multidimensional index object as the
-            # columns so we have to change column object back.
-            result.columns = pandas.Index(["self", "other"])
-        else:
-            result = result.squeeze().rename(None)
-        return result
+        if align_axis in ("columns", 1):
+            from .dataframe import DataFrame
+
+            return DataFrame(query_compiler=result)
+        return self.__constructor__(query_compiler=result)
 
     def corr(
         self, other, method="pearson", min_periods=None
